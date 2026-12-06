@@ -1,4 +1,6 @@
+import argparse
 import json
+import time
 import uuid
 from pathlib import Path
 from fastembed import SparseTextEmbedding, TextEmbedding
@@ -55,7 +57,7 @@ def get_existing_ids(client: QdrantClient) -> set[str]:
     while True:
         records, offset = client.scroll(
             collection_name=COLLECTION_NAME,
-            limit=500,
+            limit=2000,
             offset=offset,
             with_payload=False,
             with_vectors=False,
@@ -67,7 +69,20 @@ def get_existing_ids(client: QdrantClient) -> set[str]:
     return existing
 
 
-def run_indexing() -> None:
+def upsert_with_retry(client: QdrantClient, points: list[models.PointStruct], max_retries: int = 3) -> None:
+    for attempt in range(1, max_retries + 1):
+        try:
+            client.upsert(collection_name=COLLECTION_NAME, points=points)
+            return
+        except Exception as exc:
+            if attempt == max_retries:
+                raise
+            wait_s = attempt * 3
+            console.print(f"[yellow]Qdrant upsert tekrar deneniyor ({attempt}/{max_retries}, {wait_s}s):[/yellow] {exc}")
+            time.sleep(wait_s)
+
+
+def run_indexing(batch_size: int = BATCH_SIZE) -> None:
     if not CHUNKS_PATH.exists():
         console.print("[red]Hata: all_chunks.json bulunamadı! Önce 02_parse_prospectus.py çalıştırın.[/red]")
         return
@@ -76,12 +91,28 @@ def run_indexing() -> None:
     console.rule(f"[bold cyan]PharmaTrace - {len(chunks)} Parçanın Qdrant Hybrid İndekslemesi[/bold cyan]")
 
     console.print(f"[cyan]Dense Embedding modeli yükleniyor:[/cyan] {DENSE_MODEL_NAME}")
-    dense_model = TextEmbedding(model_name=DENSE_MODEL_NAME, threads=6)
+    import torch
+    from transformers import AutoModel, AutoTokenizer
+    device = "cuda" if torch.cuda.is_available() else "cpu"
+    tok = AutoTokenizer.from_pretrained(DENSE_MODEL_NAME)
+    st_model = AutoModel.from_pretrained(DENSE_MODEL_NAME, torch_dtype=torch.float16 if device == "cuda" else torch.float32).to(device).eval()
+    console.print(f"[green]Dense cihaz:[/green] {device}")
+
+    class _Dense:
+        @torch.no_grad()
+        def embed(self, texts):
+            enc = tok(list(texts), max_length=512, padding=True, truncation=True, return_tensors="pt").to(device)
+            hid = st_model(**enc).last_hidden_state
+            mask = enc["attention_mask"].unsqueeze(-1).to(hid.dtype)
+            vec = (hid * mask).sum(1) / mask.sum(1)
+            return torch.nn.functional.normalize(vec.float(), dim=-1).cpu().numpy()
+
+    dense_model = _Dense()
 
     console.print(f"[cyan]Sparse (BM25) modeli yükleniyor:[/cyan] {SPARSE_MODEL_NAME}")
     sparse_model = SparseTextEmbedding(model_name=SPARSE_MODEL_NAME, threads=4)
 
-    sample_vec = next(dense_model.embed(["passage: test"]))
+    sample_vec = dense_model.embed(["passage: test"])[0]
     dense_dim = len(sample_vec)
 
     client = QdrantClient(url=QDRANT_URL, timeout=60)
@@ -111,12 +142,12 @@ def run_indexing() -> None:
     ) as progress:
         task = progress.add_task("Vektörleştiriliyor ve Qdrant'a yazılıyor...", total=total)
 
-        for start_idx in range(0, total, BATCH_SIZE):
-            batch = pending_chunks[start_idx : start_idx + BATCH_SIZE]
+        for start_idx in range(0, total, batch_size):
+            batch = pending_chunks[start_idx : start_idx + batch_size]
             dense_texts = [f"passage: {item['text']}" for item in batch]
             sparse_texts = [item["text"] for item in batch]
 
-            dense_embeddings = list(dense_model.embed(dense_texts))
+            dense_embeddings = dense_model.embed(dense_texts)
             sparse_embeddings = list(sparse_model.embed(sparse_texts))
 
             points: list[models.PointStruct] = []
@@ -142,7 +173,7 @@ def run_indexing() -> None:
                     )
                 )
 
-            client.upsert(collection_name=COLLECTION_NAME, points=points)
+            upsert_with_retry(client, points)
             progress.update(task, advance=len(batch))
 
     collection_info = client.get_collection(COLLECTION_NAME)
@@ -152,4 +183,7 @@ def run_indexing() -> None:
 
 
 if __name__ == "__main__":
-    run_indexing()
+    parser = argparse.ArgumentParser(description="all_chunks.json verisini Qdrant'a hybrid indeksler")
+    parser.add_argument("--batch-size", type=int, default=BATCH_SIZE)
+    args = parser.parse_args()
+    run_indexing(batch_size=args.batch_size)

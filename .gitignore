@@ -20,6 +20,7 @@ frontend/.vite/
 
 # Veri ve Vektör Veritabanı Depolama (Git'e atılmaz)
 pipelines/data/raw/*.pdf
+pipelines/.tmp_playwright/
 qdrant_storage/
 redis_data/
 
@@ -28,3 +29,9 @@ redis_data/
 .idea/
 .DS_Store
 Thumbs.db
+# Model/pip cache ve büyük üretilmiş veri
+pipelines/hf_home/
+pipelines/fastembed_cache/
+pipelines/ca_bundle.pem
+pipelines/pip-*/
+pipelines/data/processed/all_chunks.json

@@ -16,8 +16,8 @@ TİTCK resmi prospektüs arşivinden derlenen veri kümesinin güncel durumu:
 
 | Metrik | Değer |
 | :----- | ----: |
-| Benzersiz İlaç Sayısı | 142 |
-| Toplam Vektör Parçası (Chunk) | 7.758 |
+| Benzersiz İlaç Sayısı | 3.948 |
+| Toplam Vektör Parçası (Chunk) | 206.335 |
 | Belge Türleri | KÜB (Kısa Ürün Bilgisi) + KT (Kullanma Talimatı) |
 | Vektör Koleksiyonu | `pharmatrace_prospectus` |
 
@@ -34,7 +34,7 @@ Sayılar, çalışan sistem üzerinde şu uçlardan canlı olarak doğrulanabili
 | :----------------------------------------------------- | :----------------------: |
 | **Guardrail & Kapsam Dışı Reddi**             |        `%100.0`        |
 | **Kaynak Atıf Bütünlüğü (`[Kaynak X]`)** |        `%100.0`        |
-| **Bağlam Sadakati (Faithfulness)**              | `%100.0` (1.00 / 1.00) |
+| **Bağlam Sadakati (Faithfulness)**              | `%96.7` (0.97 / 1.00) |
 | **Genel Değerlendirme Başarısı**             |   **`%100.0`**   |
 
 ## Hızlı Kurulum (Docker Compose)

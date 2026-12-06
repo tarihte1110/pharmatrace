@@ -23,6 +23,26 @@ def clean_drug_name(raw_name: str) -> str:
     return re.sub(r"\s+", " ", first_col)
 
 
+EXCIPIENT_MARKERS = (
+    "mikrokristalin selüloz",
+    "magnezyum stearat",
+    "titanyum dioksit",
+    "polietilen glikol",
+    "hidroksipropil",
+    "kroskarmelloz",
+    "povidon",
+    "laktoz monohidrat",
+    "saf su",
+    "talk",
+    "mısır nişastası",
+)
+
+
+def _fallback_ingredients(fallback: str) -> list[str]:
+    parts = [item.strip().title() for item in re.split(r"\+|,", fallback) if item.strip()]
+    return parts or [fallback.strip().title()]
+
+
 def extract_active_ingredients(full_text: str, doc_type: str, fallback: str) -> list[str]:
     """
     KT belgelerinde 'Etkin madde(ler):', KÜB belgelerinde ise '2. KALİTATİF VE KANTİTATİF BİLEŞİM'
@@ -36,7 +56,7 @@ def extract_active_ingredients(full_text: str, doc_type: str, fallback: str) -> 
 
     match = re.search(pattern, head_text, re.IGNORECASE | re.DOTALL)
     if not match:
-        return [item.strip().title() for item in fallback.split("+")]
+        return _fallback_ingredients(fallback)
 
     raw_block = re.sub(r"\s+", " ", match.group(1)).strip()
     # Dozaj birimlerini ve standart dolgu kelimelerini temizle
@@ -50,7 +70,16 @@ def extract_active_ingredients(full_text: str, doc_type: str, fallback: str) -> 
     parts = [p.strip(" .,;:-()[]") for p in re.split(r",|\bve\b|\+|/", cleaned) if len(p.strip(" .,;:-()[]")) > 2]
     # Tekrar edenleri sırayı bozmadan temizle
     unique_parts = list(dict.fromkeys(p.title() for p in parts if len(p) < 45))
-    return unique_parts if unique_parts else [item.strip().title() for item in fallback.split("+")]
+
+    lowered_joined = " ".join(unique_parts).lower()
+    if (
+        not unique_parts
+        or len(unique_parts) > 5
+        or any(marker in lowered_joined for marker in EXCIPIENT_MARKERS)
+    ):
+        return _fallback_ingredients(fallback)
+
+    return unique_parts
 
 
 def split_long_section(text: str, max_chars: int = MAX_CHUNK_CHARS, overlap: int = OVERLAP_CHARS) -> list[str]:
@@ -105,7 +134,11 @@ def get_section_patterns(doc_type: str) -> tuple[re.Pattern, re.Pattern]:
 
 
 def parse_single_pdf(pdf_path: Path, entry: dict) -> list[dict]:
-    doc = fitz.open(pdf_path)
+    try:
+        doc = fitz.open(pdf_path)
+    except Exception as exc:
+        console.print(f"[yellow]PDF açılamadı, atlanıyor ({pdf_path.name}):[/yellow] {exc}")
+        return []
     pages_text: list[tuple[int, str]] = []
 
     for page_idx, page in enumerate(doc, start=1):
@@ -223,8 +256,9 @@ def run_parser() -> None:
                 "kategori": doc_chunks[0]["metadata"]["kategori"],
                 "belgeler": [],
             }
-        if entry["doc_type"] not in drug_catalog[clean_name]["belgeler"]:
-            drug_catalog[clean_name]["belgeler"].append(entry["doc_type"])
+        doc_type = entry.get("doc_type", "KT")
+        if doc_type not in drug_catalog[clean_name]["belgeler"]:
+            drug_catalog[clean_name]["belgeler"].append(doc_type)
 
     master_chunks_out = PROCESSED_DIR / "all_chunks.json"
     master_chunks_out.write_text(json.dumps(all_chunks, ensure_ascii=False, indent=2), encoding="utf-8")

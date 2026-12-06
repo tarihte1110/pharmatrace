@@ -22,8 +22,10 @@ class Settings(BaseSettings):
     REDIS_URL: str = "redis://localhost:6379/0"
 
     # Retrieval & Guardrail Eşikleri
-    MIN_RRF_SCORE: float = 0.25
-    TOP_K_RESULTS: int = 6
+    MIN_RRF_SCORE: float = 0.05
+    TOP_K_RESULTS: int = 10
+    PREFETCH_LIMIT: int = 100
+    FUSION_LIMIT: int = 100
 
     model_config = SettingsConfigDict(env_file=".env", env_file_encoding="utf-8", extra="ignore")
 

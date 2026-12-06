@@ -1,21 +1,24 @@
 """Drug search and cabinet API endpoints."""
 
+from threading import Lock
 from fastapi import APIRouter
 from qdrant_client import QdrantClient
 from app.core.config import settings
 
 router = APIRouter()
 
+_catalog_lock = Lock()
+_catalog_cache: tuple[int | None, list[dict[str, str | list[str]]]] | None = None
 
-def _load_drug_catalog() -> list[dict[str, str | list[str]]]:
-    client = QdrantClient(url=settings.QDRANT_URL, timeout=15)
+
+def _build_drug_catalog(client: QdrantClient) -> list[dict[str, str | list[str]]]:
     catalog: dict[str, dict[str, str | list[str]]] = {}
     offset = None
 
     while True:
         points, offset = client.scroll(
             collection_name=settings.QDRANT_COLLECTION,
-            limit=1000,
+            limit=2500,
             offset=offset,
             with_payload=["ilac_adi", "etken_maddeler"],
             with_vectors=False,
@@ -43,6 +46,22 @@ def _load_drug_catalog() -> list[dict[str, str | list[str]]]:
             break
 
     return sorted(catalog.values(), key=lambda item: str(item["ilac_adi"]).casefold())
+
+
+def _load_drug_catalog() -> list[dict[str, str | list[str]]]:
+    global _catalog_cache
+    client = QdrantClient(url=settings.QDRANT_URL, timeout=60)
+    points_count = client.get_collection(settings.QDRANT_COLLECTION).points_count
+
+    if _catalog_cache is not None and _catalog_cache[0] == points_count:
+        return _catalog_cache[1]
+
+    with _catalog_lock:
+        if _catalog_cache is not None and _catalog_cache[0] == points_count:
+            return _catalog_cache[1]
+        catalog = _build_drug_catalog(client)
+        _catalog_cache = (points_count, catalog)
+        return catalog
 
 
 @router.get("/drugs/catalog")

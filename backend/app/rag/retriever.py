@@ -50,11 +50,11 @@ class PharmaRetriever:
         points = self.client.query_points(
             collection_name=settings.QDRANT_COLLECTION,
             prefetch=[
-                models.Prefetch(query=dense_vec, using="dense", limit=20, filter=query_filter),
-                models.Prefetch(query=sparse_vec, using="sparse", limit=20, filter=query_filter),
+                models.Prefetch(query=dense_vec, using="dense", limit=settings.PREFETCH_LIMIT, filter=query_filter),
+                models.Prefetch(query=sparse_vec, using="sparse", limit=settings.PREFETCH_LIMIT, filter=query_filter),
             ],
             query=models.FusionQuery(fusion=models.Fusion.RRF),
-            limit=20,
+            limit=settings.FUSION_LIMIT,
             with_payload=True,
         ).points
 
