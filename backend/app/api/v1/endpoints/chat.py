@@ -51,6 +51,10 @@ def ask_prospectus(request: ChatRequest) -> ChatResponse:
             score=ctx["score"],
             excerpt=ctx["text"][:280] + ("..." if len(ctx["text"]) > 280 else ""),
             full_text=ctx["text"],
+            ana_bolum=ctx.get("ana_bolum"),
+            alt_baslik=ctx.get("alt_baslik"),
+            sayfa_baslangic=ctx.get("sayfa_baslangic"),
+            kaynak_url=ctx.get("kaynak_url"),
         )
         for ctx in result.get("contexts", [])
     ]

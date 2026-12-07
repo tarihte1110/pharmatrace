@@ -7,6 +7,10 @@ export interface SourceCitation {
   score: number;
   excerpt: string;
   full_text?: string | null;
+  ana_bolum?: string | null;
+  alt_baslik?: string | null;
+  sayfa_baslangic?: number | null;
+  kaynak_url?: string | null;
 }
 
 export type DocumentTypeFilter = 'all' | 'KÜB' | 'KT';

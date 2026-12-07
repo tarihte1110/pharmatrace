@@ -9,6 +9,10 @@ PharmaTrace, Türkiye İlaç ve Tıbbi Cihaz Kurumu (TİTCK) standartlarındaki 
 * **Çok Katmanlı Guardrail (LangGraph):** Prompt-injection süzgeci ve farmasötik kapsam denetleyicisi, ilaç dışı veya veritabanında karşılığı olmayan soruları üretim aşamasına geçmeden reddeder.
 * **Sıfır Halüsinasyonlu Sentez & Önbellek:** DeepSeek V4.1 Flash (`temperature=0.0`) yalnızca getirilen bağlam parçalarına dayanarak `[Kaynak X]` atıflı yanıt üretir; tekrarlanan sorgular Redis önbelleğinden milisaniyeler içinde sunulur.
 * **Klinik Araştırma Konsolu (React + TypeScript + Tailwind v4):** Tıklanabilir satır içi kaynak rozetleri, yan panel prospektüs alıntı inceleyici ve `@` ile dinamik ilaç katalog etiketleme.
+* **Kenar Çubuğu Navigasyonu & Araştırma Geçmişi:** Araştırma, İlaç Karşılaştırma ve Sistem Mimarisi görünümleri arasında geçiş; önceki araştırmalar tarayıcıda saklanır (`useHistory`), tek tıkla açılır veya silinir.
+* **İlaç Karşılaştırma:** İki ilacı yan yana, aynı kaynak atıflı RAG hattıyla karşılaştıran sayfa (`Compare`).
+* **Zengin Kaynak Künyesi:** Atıflar ana bölüm, alt başlık, başlangıç sayfası ve kaynak URL'si (`ana_bolum`, `alt_baslik`, `sayfa_baslangic`, `kaynak_url`) ile döner; kaynak çekmecesinde gösterilir.
+* **Açık / Koyu Tema:** Kenar çubuğundan tek tıkla geçiş, servis sağlık durumu göstergesiyle birlikte.
 
 ## İndekslenen Veri Kümesi
 

@@ -24,60 +24,66 @@ export function ChatBubble({ message, selectedSourceId, onSelectSource }: ChatBu
 
   if (message.role === 'user') {
     return (
-      <article className="mx-auto w-full max-w-4xl border-b border-hairline py-4">
-        <div className="mb-2 flex flex-wrap items-center gap-x-3 gap-y-1">
-          <span className="font-mono text-xs font-medium tracking-tight text-muted">
-            SORGU • {message.timestamp}
-          </span>
+      <article className="mx-auto w-full max-w-4xl border-t-2 border-primary pt-4">
+        <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-muted">
+          <span>Soru</span>
+          <span>{message.timestamp}</span>
           {message.drugTag && (
-            <span className="rounded border border-[#B8D4EE] bg-[#EBF3FA] px-2 py-0.5 font-mono text-xs text-navy">
+            <span className="rounded-md border border-tint-border bg-tint px-2 py-0.5 text-xs font-bold text-navy">
               @ {message.drugTag}
             </span>
           )}
-        </div>
-        <p className="text-lg font-semibold leading-7 text-primary">{message.content}</p>
+        </p>
+        <h2 className="font-display mt-1.5 text-[26px] font-bold leading-snug tracking-tight text-primary">
+          {message.content}
+        </h2>
       </article>
     );
   }
 
-  const isOutOfScope = message.isPharmaceutical === false;
+  const sources = message.sources ?? [];
+  const drugs = new Set(sources.map((s) => s.ilac_adi)).size;
+  const docTypes = [...new Set(sources.map((s) => s.dokuman_tipi))].join(' / ');
 
   return (
-    <article className="mx-auto w-full max-w-4xl border-l-[3px] border-navy py-3 pl-4 sm:pl-5">
-      <div className="mb-4 flex flex-wrap items-center gap-x-3 gap-y-1">
-        <h3 className="font-mono text-xs font-semibold tracking-tight text-navy">
-          KLİNİK RAPOR
-        </h3>
-        <span className="font-mono text-xs tracking-tight text-muted">{message.timestamp}</span>
-        {message.cached && (
-          <span className="font-mono text-xs tracking-tight text-muted">ÖNBELLEK</span>
-        )}
-        {isOutOfScope && (
-          <span className="font-mono text-xs tracking-tight text-secondary">KAPSAM DIŞI</span>
-        )}
-      </div>
+    <article className="mx-auto w-full max-w-4xl">
+      <p className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm font-semibold text-muted">
+        <span className="text-navy">Yanıt</span>
+        <span>{message.timestamp}</span>
+        {message.cached && <span>Önbellekten</span>}
+        {message.isPharmaceutical === false && <span className="text-secondary">Kapsam dışı</span>}
+      </p>
 
       <CitationMessage
         content={message.content}
-        sources={message.sources}
+        sources={sources}
         activeSourceId={selectedSourceId}
         onSelectSource={(source) => onSelectSource(source, message)}
       />
 
-      <div className="mt-4 border-t border-hairline pt-2">
+      <div className="mt-6 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 border-t border-hairline pt-3 text-sm font-medium text-secondary">
+        <p>
+          {sources.length > 0 ? (
+            <>
+              <strong className="font-bold text-primary">{sources.length}</strong> kaynak bölüm ·{' '}
+              <strong className="font-bold text-primary">{drugs}</strong> ilaç · {docTypes}
+            </>
+          ) : (
+            'Kaynak bulunamadı'
+          )}
+        </p>
         <button
           type="button"
           onClick={copyAnswer}
-          className="inline-flex h-9 items-center gap-2 rounded-md px-2 text-sm font-medium text-cobalt transition-colors hover:bg-subtle"
+          className="inline-flex h-9 items-center gap-2 rounded-md px-2.5 font-semibold text-cobalt transition-colors hover:bg-subtle"
         >
           {copyState === 'copied' ? <Check className="h-4 w-4" /> : <Clipboard className="h-4 w-4" />}
-          {copyState === 'copied'
-            ? 'Kopyalandı'
-            : copyState === 'failed'
-              ? 'Kopyalama başarısız'
-              : 'Raporu Kopyala'}
+          {copyState === 'copied' ? 'Kopyalandı' : copyState === 'failed' ? 'Kopyalama başarısız' : 'Yanıtı kopyala'}
         </button>
       </div>
+      <p className="mt-2 text-xs font-medium leading-5 text-muted">
+        Bilgilendirme amaçlıdır; klinik değerlendirme ve tedavi kararlarının yerini almaz.
+      </p>
     </article>
   );
 }

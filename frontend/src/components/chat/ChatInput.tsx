@@ -11,6 +11,7 @@ interface ChatInputProps {
   onChange: (val: string) => void;
   onTaggedDrugChange: (drug: DrugCatalogEntry | null) => void;
   onSubmit: (e: FormEvent) => void;
+  inline?: boolean;
 }
 
 function normalizeSearch(value: string) {
@@ -24,6 +25,7 @@ export function ChatInput({
   onChange,
   onTaggedDrugChange,
   onSubmit,
+  inline = false,
 }: ChatInputProps) {
   const [catalog, setCatalog] = useState<DrugCatalogEntry[] | null>(null);
   const [catalogLoading, setCatalogLoading] = useState(false);
@@ -97,10 +99,13 @@ export function ChatInput({
   }
 
   return (
-    <form onSubmit={onSubmit} className="shrink-0 border-t border-hairline bg-surface px-4 py-4 sm:px-6">
-      <div className="mx-auto max-w-4xl">
+    <form
+      onSubmit={onSubmit}
+      className={inline ? '' : 'shrink-0 px-4 sm:px-6'}
+    >
+      <div className={inline ? '' : 'mx-auto max-w-4xl'}>
         {taggedDrug && (
-          <div className="mb-3 flex items-center justify-between gap-3 rounded-md border border-[#B8D4EE] bg-[#EBF3FA] px-3 py-2.5">
+          <div className="mb-3 flex items-center justify-between gap-3 rounded-xl border border-tint-border bg-tint px-3 py-2.5">
             <div className="flex min-w-0 items-center gap-2.5">
               <AtSign className="h-4 w-4 shrink-0 text-navy" />
               <div className="min-w-0">
@@ -127,7 +132,7 @@ export function ChatInput({
               id="drug-suggestions"
               role="listbox"
               aria-label="İlaç önerileri"
-              className="absolute bottom-full left-0 z-30 mb-3 max-h-[min(26rem,65vh)] w-full overflow-y-auto rounded-md border border-hairline bg-surface shadow-lg sm:max-w-2xl"
+              className="absolute bottom-full left-0 z-30 mb-3 max-h-[min(26rem,65vh)] w-full overflow-y-auto rounded-xl border border-hairline bg-surface shadow-float sm:max-w-2xl"
             >
               <div className="sticky top-0 flex items-center justify-between gap-3 border-b border-hairline bg-surface px-4 py-3">
                 <p className="text-sm font-bold text-primary">İlaç kataloğunda ara</p>
@@ -182,7 +187,7 @@ export function ChatInput({
             </div>
           )}
 
-          <div className="flex min-h-[64px] items-center gap-3 rounded-md border border-strong bg-surface px-3 transition-colors focus-within:border-cobalt sm:px-4">
+          <div className="flex min-h-[64px] items-center gap-3 rounded-lg border-2 border-strong bg-surface px-3 transition-colors focus-within:border-cobalt focus-within:shadow-[0_0_0_4px_var(--focus-ring)] sm:px-4">
             <input
               ref={inputRef}
               type="text"
@@ -201,8 +206,8 @@ export function ChatInput({
                   ? `drug-option-${highlightedIndex}`
                   : undefined
               }
-              placeholder="Klinik soruyu yazın… İlaç etiketlemek için @ kullanın"
-              className="h-12 min-w-0 flex-1 bg-transparent text-base text-primary placeholder:text-muted focus:outline-none"
+              placeholder="Klinik soru… (@ ile ilaç seç)"
+              className="no-ring h-12 min-w-0 flex-1 bg-transparent text-base font-medium text-primary placeholder:text-muted focus:outline-none"
             />
             <button
               type="submit"
@@ -210,7 +215,7 @@ export function ChatInput({
               aria-label="Aramayı başlat"
               className="inline-flex h-11 shrink-0 items-center gap-2 rounded-md bg-navy px-4 text-sm font-bold text-surface transition-colors hover:bg-cobalt disabled:cursor-not-allowed disabled:bg-strong"
             >
-              <span className="hidden sm:inline">Araştır</span>
+              <span className="hidden sm:inline">Sor</span>
               <ArrowRight className="h-4 w-4" />
             </button>
           </div>

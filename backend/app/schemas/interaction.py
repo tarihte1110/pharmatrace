@@ -17,6 +17,10 @@ class SourceCitation(BaseModel):
     score: float
     excerpt: str
     full_text: str | None = None
+    ana_bolum: str | None = None
+    alt_baslik: str | None = None
+    sayfa_baslangic: int | None = None
+    kaynak_url: str | None = None
 
 
 class ChatResponse(BaseModel):

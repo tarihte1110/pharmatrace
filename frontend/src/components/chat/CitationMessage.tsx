@@ -15,7 +15,7 @@ interface InlineContext {
 }
 
 function renderInline(text: string, context: InlineContext, keyPrefix: string): ReactNode[] {
-  const tokens = text.split(/(\[Kaynak\s+\d+\]|\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
+  const tokens = text.replace(/\s+(?=\[Kaynak\s+\d+\])/g, '').split(/(\[Kaynak\s+\d+\]|\*\*[^*]+\*\*|\*[^*\n]+\*)/g);
 
   return tokens.map((token, index) => {
     const key = `${keyPrefix}-${index}`;
@@ -32,13 +32,13 @@ function renderInline(text: string, context: InlineContext, keyPrefix: string): 
           disabled={!source}
           onClick={() => source && context.onSelectSource(source)}
           title={source ? `${source.ilac_adi} (${source.dokuman_tipi})` : token}
-          className={`mx-0.5 inline-flex translate-y-[-1px] items-center whitespace-nowrap rounded border px-2 py-0.5 font-mono text-[11.5px] font-medium transition-colors ${
+          className={`mx-px inline-block -translate-y-1.5 whitespace-nowrap rounded-md px-1 text-[12px] font-bold leading-4 underline-offset-2 hover:underline transition-colors ${
             isSelected
-              ? 'border-[#06285A] bg-[#06285A] text-white'
-              : 'border-[#B8D4EE] bg-[#EBF3FA] text-cobalt hover:border-[#06285A] hover:bg-[#06285A] hover:text-white disabled:cursor-default'
+              ? 'bg-cobalt text-surface'
+              : 'text-cobalt disabled:cursor-default disabled:text-muted'
           }`}
         >
-          Kaynak {sourceId}
+          [{sourceId}]
         </button>
       );
     }
@@ -76,7 +76,16 @@ function isTableSeparator(line: string) {
 }
 
 function renderMessage(content: string, context: InlineContext) {
-  const lines = content.replace(/\r\n?/g, '\n').split('\n');
+  const rawLines = content.replace(/\r\n?/g, '\n').split('\n');
+  // Kaynak listesi sağ paneldeki incelemeyle tekrar ediyor; başlığı ve maddeleri çıkar.
+  const lines: string[] = [];
+  for (let i = 0; i < rawLines.length; i += 1) {
+    if (/^(#{1,3}\s*)?\**\s*(kaynaklar|sources)\s*\**:?\s*$/i.test(rawLines[i].trim())) {
+      while (i + 1 < rawLines.length && (!rawLines[i + 1].trim() || /^\s*([-*•]|\d+\.)\s/.test(rawLines[i + 1]))) i += 1;
+      continue;
+    }
+    lines.push(rawLines[i]);
+  }
   const blocks: ReactNode[] = [];
   let index = 0;
 
@@ -95,10 +104,10 @@ function renderMessage(content: string, context: InlineContext) {
       blocks.push(
         <h3
           key={`heading-${index}`}
-          className={`font-bold uppercase tracking-[0.04em] text-navy ${
+          className={`font-display font-bold tracking-tight text-primary ${
             isSourceHeading
-              ? 'mb-2 mt-7 border-b border-hairline pb-2 text-[15px]'
-              : 'mb-2 mt-6 text-[15px]'
+              ? 'mb-2 mt-8 border-b border-hairline pb-2 text-xl'
+              : 'mb-2 mt-7 text-[22px] leading-snug'
           }`}
         >
           {renderInline(title, context, `heading-${index}`)}
@@ -120,14 +129,14 @@ function renderMessage(content: string, context: InlineContext) {
       blocks.push(
         <blockquote
           key={`quote-${key}`}
-          className={`my-4 border-l-4 px-4 py-3 ${
+          className={`my-4 rounded-lg border-l-4 px-4 py-3 ${
             isClinicalSummary
-              ? 'border-cyan bg-subtle text-primary'
+              ? 'border-cobalt bg-tint px-5 py-4 text-primary shadow-card'
               : 'border-strong bg-canvas text-secondary'
           }`}
         >
           {isClinicalSummary && (
-            <span className="mb-1.5 block font-mono text-xs font-semibold tracking-tight text-navy">
+            <span className="mb-1.5 flex items-center gap-1.5 text-sm font-bold text-cobalt">
               Klinik Özet
             </span>
           )}
@@ -165,7 +174,7 @@ function renderMessage(content: string, context: InlineContext) {
       }
 
       blocks.push(
-        <div key={`table-${key}`} className="my-5 w-full overflow-x-auto border border-hairline">
+        <div key={`table-${key}`} className="my-5 w-full overflow-x-auto rounded-lg border border-hairline">
           <table className="w-full min-w-[560px] border-collapse text-left text-sm">
             <thead className="bg-subtle text-primary">
               <tr>
@@ -271,7 +280,7 @@ export function CitationMessage({
   onSelectSource,
 }: CitationMessageProps) {
   return (
-    <div className="max-w-[74ch] break-words text-[15.5px] leading-[1.75] text-reading">
+    <div className="max-w-[66ch] break-words text-[17px] font-medium leading-[1.75] text-reading">
       {renderMessage(content, { sources, activeSourceId, onSelectSource })}
     </div>
   );

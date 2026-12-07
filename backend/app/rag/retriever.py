@@ -79,6 +79,10 @@ class PharmaRetriever:
                     "dokuman_tipi": payload.get("dokuman_tipi", "KÜB/KT"),
                     "score": round(float(pt.score), 4),
                     "text": raw_text,
+                    "ana_bolum": payload.get("ana_bolum"),
+                    "alt_baslik": payload.get("alt_baslik"),
+                    "sayfa_baslangic": payload.get("sayfa_baslangic"),
+                    "kaynak_url": payload.get("kaynak_url"),
                 }
             )
             if len(results) >= top_k:
